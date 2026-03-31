@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useNavigate } from "react-router-dom";
-import { BarChart3, Lock, Mail, Loader2 } from "lucide-react";
+import { BarChart3, Lock, Mail, Loader2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 
@@ -19,6 +19,7 @@ const loginSchema = z.object({
 
 export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false); // Dev helper
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -39,17 +40,45 @@ export default function Login() {
   async function onSubmit(values: z.infer<typeof loginSchema>) {
     setIsLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: values.email,
-        password: values.password,
-      });
+      if (isSignUp) {
+        // DEV HELPER: Sign up and create admin profile
+        const { data: authData, error: signUpError } = await supabase.auth.signUp({
+          email: values.email,
+          password: values.password,
+        });
 
-      if (error) throw error;
-      
-      toast.success("Login bem-sucedido!", { description: "Bem-vindo ao AIB Ads Intelligence." });
-      navigate("/");
+        if (signUpError) throw signUpError;
+        
+        if (authData.user) {
+          // Force inject 'admin' role in profiles table since they are the first user
+          const { error: profileError } = await supabase.from('profiles').upsert({
+            id: authData.user.id,
+            email: authData.user.email,
+            role: 'admin',
+          });
+          
+          if (profileError && profileError.code !== '23505') {
+            console.warn("Profile issue:", profileError);
+          }
+        }
+        
+        toast.success("Conta Criada!", { description: "Seu usuário Admin Principal foi gerado." });
+        // It should auto-login after signup, check if session is available
+        if (authData.session) navigate("/");
+      } else {
+        // NORMAL LOGIN
+        const { error } = await supabase.auth.signInWithPassword({
+          email: values.email,
+          password: values.password,
+        });
+
+        if (error) throw error;
+        
+        toast.success("Login bem-sucedido!", { description: "Bem-vindo ao AIB Ads Intelligence." });
+        navigate("/");
+      }
     } catch (error: any) {
-      toast.error("Erro no Login", { description: error.message || "E-mail ou senha incorretos." });
+      toast.error(isSignUp ? "Erro ao Criar" : "Erro no Login", { description: error.message || "E-mail ou senha incorretos." });
     } finally {
       setIsLoading(false);
     }
@@ -133,20 +162,35 @@ export default function Login() {
                 )}
               />
 
-              <Button 
-                type="submit" 
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold" 
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
+              <div className="flex flex-col gap-3 pt-2">
+                <Button 
+                  type="submit" 
+                  onClick={() => setIsSignUp(false)}
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-11" 
+                  disabled={isLoading}
+                >
+                  {isLoading && !isSignUp ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Autenticando...
-                  </>
-                ) : (
-                  "Entrar no Sistema"
-                )}
-              </Button>
+                  ) : null}
+                  Entrar no Sistema
+                </Button>
+
+                {/* DEV HELPER BUTTON */}
+                <Button 
+                  type="submit" 
+                  variant="outline"
+                  onClick={() => setIsSignUp(true)}
+                  className="w-full border-primary/20 hover:bg-primary/5 text-muted-foreground font-medium h-11" 
+                  disabled={isLoading}
+                >
+                  {isLoading && isSignUp ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <UserPlus className="mr-2 h-4 w-4 text-primary" />
+                  )}
+                  {"(Dev Helpers) Criar meu Admin"}
+                </Button>
+              </div>
             </form>
           </Form>
         </div>
