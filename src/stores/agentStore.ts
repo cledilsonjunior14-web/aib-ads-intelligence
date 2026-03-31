@@ -14,9 +14,11 @@ export interface Agent {
 
 interface AgentStore {
   agents: Agent[];
+  addAgent: (agent: Omit<Agent, 'id' | 'executions' | 'lastRun' | 'status'>) => void;
+  incrementAgentExecution: (id: number) => void;
 }
 
-export const useAgentStore = create<AgentStore>(() => ({
+export const useAgentStore = create<AgentStore>((set) => ({
   agents: [
     { id: 1, name: "SDR Agent", role: "Sales Development", status: "running", executions: 234, lastRun: "2m ago", prompt: "You are an SDR specialist..." },
     { id: 2, name: "DevOps Bot", role: "Infrastructure & Deploy", status: "running", executions: 1203, lastRun: "5m ago", prompt: "You are a DevOps engineer..." },
@@ -24,5 +26,23 @@ export const useAgentStore = create<AgentStore>(() => ({
     { id: 4, name: "Code Review", role: "Code Analysis", status: "idle", executions: 567, lastRun: "1h ago", prompt: "You are a senior code reviewer..." },
     { id: 5, name: "Content Writer", role: "Content Generation", status: "idle", executions: 45, lastRun: "3h ago", prompt: "You are a content writer..." },
     { id: 6, name: "Support Bot", role: "Customer Support", status: "success", executions: 2341, lastRun: "30m ago", prompt: "You are a support agent..." },
-  ]
+  ],
+  addAgent: (newAgent) => set((state) => {
+    const nextId = state.agents.length > 0 ? Math.max(...state.agents.map(a => a.id)) + 1 : 1;
+    const fullAgent: Agent = {
+      ...newAgent,
+      id: nextId,
+      status: 'idle',
+      executions: 0,
+      lastRun: 'Never'
+    };
+    return { agents: [...state.agents, fullAgent] };
+  }),
+  incrementAgentExecution: (id) => set((state) => ({
+    agents: state.agents.map(a => 
+      a.id === id 
+        ? { ...a, executions: a.executions + 1, lastRun: "Just now" } 
+        : a
+    )
+  })),
 }));

@@ -1,144 +1,322 @@
 import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Circle, ChevronRight, Copy, Trash2 } from "lucide-react";
+import { Send, Bot, User, Check, CheckCheck, MessageSquareOff, Settings2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import Anthropic from "@anthropic-ai/sdk";
+import { useAgentStore } from "@/stores/agentStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { useExecutionStore } from "@/stores/executionStore";
 
-interface TerminalLine {
-  id: number;
-  type: "input" | "output" | "error" | "info" | "success";
+interface ChatMessage {
+  id: string;
+  role: "user" | "assistant" | "system";
   content: string;
   timestamp: string;
+  isProcessing?: boolean;
 }
-
-const initialLines: TerminalLine[] = [
-  { id: 1, type: "info", content: "AIB Agents OS Terminal v1.0.0", timestamp: "10:00:00" },
-  { id: 2, type: "info", content: "Connected to local bridge • Claude Code ready", timestamp: "10:00:00" },
-  { id: 3, type: "input", content: "claude /analyze src/api/routes.ts", timestamp: "10:01:23" },
-  { id: 4, type: "output", content: "Analyzing file... Found 3 potential issues:", timestamp: "10:01:25" },
-  { id: 5, type: "output", content: "  ⚠ Line 42: Unhandled promise rejection in fetchUsers()", timestamp: "10:01:25" },
-  { id: 6, type: "output", content: "  ⚠ Line 87: Missing input validation on POST /users", timestamp: "10:01:25" },
-  { id: 7, type: "error", content: "  ✗ Line 123: SQL injection vulnerability in query builder", timestamp: "10:01:25" },
-  { id: 8, type: "success", content: "Analysis complete. 2 warnings, 1 critical issue.", timestamp: "10:01:26" },
-  { id: 9, type: "input", content: "claude /fix src/api/routes.ts --line 123", timestamp: "10:02:10" },
-  { id: 10, type: "output", content: "Fixing SQL injection on line 123...", timestamp: "10:02:11" },
-  { id: 11, type: "success", content: "✓ Fixed. Parameterized query applied. File saved.", timestamp: "10:02:14" },
-];
-
-const colorMap: Record<TerminalLine["type"], string> = {
-  input: "text-terminal-blue",
-  output: "text-foreground",
-  error: "text-terminal-red",
-  info: "text-muted-foreground",
-  success: "text-terminal-green",
-};
 
 export default function TerminalPage() {
   const { t } = useTranslation();
-  const [lines, setLines] = useState<TerminalLine[]>(initialLines);
   const [input, setInput] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [activeAgentId, setActiveAgentId] = useState<number | null>(null);
+  const [conversations, setConversations] = useState<Record<number, ChatMessage[]>>({});
+  
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const { agents, incrementAgentExecution } = useAgentStore();
+  const apiKeys = useSettingsStore((state) => state.apiKeys);
+  const addExecution = useExecutionStore((state) => state.addExecution);
+
+  const activeAgent = agents.find((a) => a.id === activeAgentId);
+  const currentChat = activeAgentId ? (conversations[activeAgentId] || []) : [];
+
+  // Initialize selected agent
+  useEffect(() => {
+    if (!activeAgentId && agents.length > 0) {
+      setActiveAgentId(agents[0].id);
+    }
+  }, [agents, activeAgentId]);
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [lines]);
+  }, [currentChat]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const addMessage = (agentId: number, msg: Omit<ChatMessage, "id" | "timestamp">) => {
+    const now = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+    setConversations((prev) => ({
+      ...prev,
+      [agentId]: [
+        ...(prev[agentId] || []),
+        { id: crypto.randomUUID(), ...msg, timestamp: now },
+      ],
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim()) return;
+    if (!input.trim() || isProcessing || !activeAgentId || !activeAgent) return;
 
-    const now = new Date().toLocaleTimeString("en-US", { hour12: false });
-    const newLine: TerminalLine = {
-      id: lines.length + 1,
-      type: "input",
-      content: input,
-      timestamp: now,
-    };
-
-    setLines((prev) => [...prev, newLine]);
-
-    // Simulate response
-    setTimeout(() => {
-      setLines((prev) => [
-        ...prev,
-        {
-          id: prev.length + 1,
-          type: "output",
-          content: `Processing: ${input}`,
-          timestamp: new Date().toLocaleTimeString("en-US", { hour12: false }),
-        },
-        {
-          id: prev.length + 2,
-          type: "success",
-          content: "✓ Command executed successfully.",
-          timestamp: new Date().toLocaleTimeString("en-US", { hour12: false }),
-        },
-      ]);
-    }, 800);
-
+    const userMessage = input.trim();
     setInput("");
+    addMessage(activeAgentId, { role: "user", content: userMessage });
+    setIsProcessing(true);
+
+    const claudeKey = apiKeys.find((k) => k.service === "anthropic")?.key;
+    if (!claudeKey) {
+      addMessage(activeAgentId, { 
+        role: "system", 
+        content: "API Key da Anthropic não encontrada. Por favor, adicione-a no menu Settings." 
+      });
+      setIsProcessing(false);
+      return;
+    }
+
+    const startTime = Date.now();
+
+    try {
+      const anthropic = new Anthropic({
+        apiKey: claudeKey,
+        dangerouslyAllowBrowser: true,
+      });
+
+      // Show processing bubble
+      const processingId = crypto.randomUUID();
+      const now = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+      setConversations((prev) => ({
+        ...prev,
+        [activeAgentId]: [
+          ...(prev[activeAgentId] || []),
+          { id: processingId, role: "assistant", content: "...", timestamp: now, isProcessing: true },
+        ],
+      }));
+
+      const response = await anthropic.messages.create({
+        model: "claude-3-haiku-20240307",
+        max_tokens: 1024,
+        temperature: 0.2,
+        system: activeAgent.prompt,
+        messages: [{ role: "user", content: userMessage }],
+      });
+
+      const text = response.content[0].type === "text" ? response.content[0].text : "No response.";
+      
+      // Replace processing bubble with actual response
+      setConversations((prev) => ({
+        ...prev,
+        [activeAgentId]: prev[activeAgentId].map(msg => 
+          msg.id === processingId ? { ...msg, content: text, isProcessing: false } : msg
+        ),
+      }));
+
+      const durationSecs = ((Date.now() - startTime) / 1000).toFixed(1) + "s";
+      incrementAgentExecution(activeAgentId);
+      addExecution({
+        agent: activeAgent.name,
+        command: userMessage,
+        status: "success",
+        time: "Agora",
+        duration: durationSecs,
+      });
+
+    } catch (err: any) {
+      // Remove processing bubble and show error
+      setConversations((prev) => ({
+        ...prev,
+        [activeAgentId]: prev[activeAgentId].filter(msg => !msg.isProcessing),
+      }));
+      
+      addMessage(activeAgentId, { 
+        role: "system", 
+        content: `Error: ${err.message || "Unknown error occurred"}` 
+      });
+      
+      addExecution({
+        agent: activeAgent.name,
+        command: userMessage,
+        status: "error",
+        time: "Agora",
+        duration: "-",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 h-10 border-b border-border bg-card shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5">
-            <Circle className="w-2.5 h-2.5 fill-terminal-red text-terminal-red" />
-            <Circle className="w-2.5 h-2.5 fill-terminal-yellow text-terminal-yellow" />
-            <Circle className="w-2.5 h-2.5 fill-terminal-green text-terminal-green" />
+    <div className="flex-1 flex overflow-hidden bg-background">
+      {/* Sidebar: Agents (Contacts) */}
+      <div className="w-80 border-r border-border bg-sidebar shrink-0 flex flex-col">
+        <div className="p-4 border-b border-border bg-sidebar shrink-0 h-14 flex items-center">
+          <h2 className="font-semibold text-foreground tracking-tight">Chats Integrados</h2>
+        </div>
+        
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 space-y-1">
+          {agents.map((agent) => {
+            const isActive = activeAgentId === agent.id;
+            const lastMsg = conversations[agent.id]?.slice(-1)[0];
+            
+            return (
+              <button
+                key={agent.id}
+                onClick={() => setActiveAgentId(agent.id)}
+                className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
+                  isActive ? "bg-primary/10 hover:bg-primary/15" : "hover:bg-muted"
+                }`}
+              >
+                <div className="w-10 h-10 rounded-full bg-primary/20 flex shrink-0 items-center justify-center">
+                  <Bot className={`w-5 h-5 ${isActive ? "text-primary" : "text-muted-foreground"}`} />
+                </div>
+                <div className="flex-1 min-w-0 text-left">
+                  <div className="flex justify-between items-baseline mb-0.5">
+                    <span className="font-medium text-sm text-foreground truncate block">{agent.name}</span>
+                    <span className="text-[10px] text-muted-foreground shrink-0 pl-2">
+                      {lastMsg?.timestamp || ""}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {lastMsg?.role === "user" && <CheckCheck className="w-3 h-3 text-muted-foreground" />}
+                    <span className={`text-xs truncate block ${isActive ? "text-primary/70" : "text-muted-foreground"}`}>
+                      {lastMsg ? lastMsg.content : agent.role}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Main Chat Area */}
+      {activeAgent ? (
+        <div className="flex-1 flex flex-col bg-muted/20">
+          {/* Header */}
+          <div className="h-14 bg-card border-b border-border flex items-center px-4 justify-between shrink-0 shadow-sm z-10">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex shrink-0 items-center justify-center cursor-pointer border border-primary/20">
+                <Bot className="w-5 h-5 text-primary" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-medium text-foreground text-sm leading-tight text-left">
+                  {activeAgent.name}
+                </span>
+                <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <span className={`w-1.5 h-1.5 rounded-full ${isProcessing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`}></span>
+                  {isProcessing ? "Processando requisição..." : "Conectado"}
+                </span>
+              </div>
+            </div>
+            <button className="p-2 text-muted-foreground hover:bg-muted hover:text-foreground rounded-md transition-colors">
+              <Settings2 className="w-4 h-4" />
+            </button>
           </div>
-          <span className="text-xs text-muted-foreground font-mono ml-2">terminal — bash — 80×24</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button className="text-muted-foreground hover:text-foreground transition-colors p-1">
-            <Copy className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => setLines(initialLines.slice(0, 2))}
-            className="text-muted-foreground hover:text-foreground transition-colors p-1"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
 
-      {/* Terminal Body */}
-      <div
-        className="flex-1 bg-terminal-bg p-4 overflow-auto font-mono text-sm cursor-text"
-        onClick={() => inputRef.current?.focus()}
-      >
-        {lines.map((line) => (
-          <motion.div
-            key={line.id}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className={`flex items-start gap-2 py-0.5 ${colorMap[line.type]}`}
-          >
-            <span className="text-muted-foreground text-[10px] min-w-[60px] mt-0.5 select-none">
-              {line.timestamp}
-            </span>
-            {line.type === "input" && <ChevronRight className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />}
-            <span className="whitespace-pre-wrap">{line.content}</span>
-          </motion.div>
-        ))}
-        <div ref={bottomRef} />
-      </div>
+          {/* Chat Feed */}
+          <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+            {currentChat.length === 0 && (
+              <div className="flex items-center justify-center h-full">
+                <div className="bg-card border border-border rounded-xl p-6 text-center max-w-sm shadow-sm flex flex-col items-center">
+                  <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3">
+                    <Bot className="w-6 h-6 text-primary" />
+                  </div>
+                  <h3 className="font-medium text-foreground mb-1">Agente Inicializado</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    Sua conexão segura com <strong>{activeAgent.name}</strong> está pronta. Os parâmetros de sistema já foram injetados.
+                  </p>
+                </div>
+              </div>
+            )}
+            
+            {currentChat.map((msg, index) => {
+              const prevMsg = currentChat[index - 1];
+              const showTail = prevMsg?.role !== msg.role;
+              
+              if (msg.role === "system") {
+                return (
+                  <div key={msg.id} className="flex justify-center my-4">
+                    <span className="bg-destructive/10 text-destructive border border-destructive/20 text-xs px-3 py-1.5 rounded-md font-medium text-center shadow-sm">
+                      {msg.content}
+                    </span>
+                  </div>
+                );
+              }
+              
+              const isUser = msg.role === "user";
+              
+              return (
+                <div key={msg.id} className={`flex w-full ${isUser ? "justify-end" : "justify-start"}`}>
+                  <div 
+                    className={`relative max-w-[85%] md:max-w-[70%] px-4 py-2.5 text-sm shadow-sm ${
+                      isUser 
+                        ? "bg-primary text-primary-foreground rounded-2xl rounded-tr-sm" 
+                        : "bg-card text-card-foreground border border-border rounded-2xl rounded-tl-sm"
+                    }`}
+                  >
+                    {msg.isProcessing ? (
+                      <div className="flex gap-1.5 items-center h-5 px-1 opacity-70">
+                         <span className="w-1.5 h-1.5 bg-current rounded-full animate-bounce [animation-delay:-0.3s]"></span>
+                         <span className="w-1.5 h-1.5 bg-current rounded-full animate-bounce [animation-delay:-0.15s]"></span>
+                         <span className="w-1.5 h-1.5 bg-current rounded-full animate-bounce"></span>
+                      </div>
+                    ) : (
+                      <div className="whitespace-pre-wrap leading-relaxed">
+                        {msg.content}
+                      </div>
+                    )}
+                    
+                    <div className={`flex items-center justify-end gap-1.5 mt-1.5 -mb-0.5 ${isUser ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
+                      <span className="text-[10px] leading-none font-medium">{msg.timestamp}</span>
+                      {isUser && <CheckCheck className="w-3.5 h-3.5" />}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={bottomRef} className="h-4" />
+          </div>
 
-      {/* Input */}
-      <form onSubmit={handleSubmit} className="flex items-center gap-2 px-4 py-2 bg-terminal-bg border-t border-border shrink-0">
-        <ChevronRight className="w-4 h-4 text-primary shrink-0" />
-        <input
-          ref={inputRef}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={t("terminal.placeholder")}
-          className="flex-1 bg-transparent text-foreground text-sm font-mono outline-none placeholder:text-muted-foreground"
-          autoFocus
-        />
-        <span className="terminal-cursor text-primary text-sm">▊</span>
-      </form>
+          {/* Chat Input */}
+          <div className="bg-card border-t border-border p-4 flex gap-3 items-end shadow-sm z-10 shrink-0">
+            <div className="bg-input rounded-xl border border-border flex-1 flex min-h-[44px] focus-within:ring-1 focus-within:ring-primary focus-within:border-primary transition-all">
+              <input
+                ref={inputRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSubmit(e);
+                  }
+                }}
+                disabled={isProcessing}
+                placeholder={isProcessing ? "Aguardando processamento do agente..." : "Envie instruções para o seu agente..."}
+                className="w-full bg-transparent text-foreground text-sm px-4 py-3 outline-none disabled:opacity-50 placeholder:text-muted-foreground"
+                autoFocus
+              />
+            </div>
+            <button
+              onClick={handleSubmit}
+              disabled={!input.trim() || isProcessing}
+              className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center transition-all ${
+                input.trim() && !isProcessing 
+                  ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow" 
+                  : "bg-muted text-muted-foreground"
+              }`}
+            >
+              <Send className="w-4 h-4 ml-0.5" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 flex flex-col items-center justify-center bg-muted/20 border-l border-border">
+          <MessageSquareOff className="w-16 h-16 text-muted-foreground/30 mb-5" />
+          <h2 className="text-xl font-semibold text-foreground mb-2">Workspace Integrado</h2>
+          <p className="text-sm text-muted-foreground text-center max-w-xs">
+            Selecione uma IA no painel lateral para iniciar a interface de transmissão.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

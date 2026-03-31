@@ -1,19 +1,21 @@
-import { Bot, Terminal, GitBranch, Activity, Settings, Search, Plus, Zap, Globe } from "lucide-react";
+import { Bot, MessageSquare, GitBranch, Activity, Settings, Search, Plus, Zap, Globe } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useUiStore } from "@/stores/uiStore";
 
 const navItems = [
   { i18nKey: "sidebar.dashboard", url: "/", icon: Activity },
   { i18nKey: "sidebar.agents", url: "/agents", icon: Bot },
   { i18nKey: "sidebar.workflows", url: "/workflows", icon: GitBranch },
-  { i18nKey: "sidebar.terminal", url: "/terminal", icon: Terminal },
+  { i18nKey: "sidebar.terminal", url: "/terminal", icon: MessageSquare },
   { i18nKey: "sidebar.settings", url: "/settings", icon: Settings },
 ];
 
 export function AppSidebar() {
   const location = useLocation();
   const { t, i18n } = useTranslation();
+  const setCreateAgentOpen = useUiStore((state) => state.setCreateAgentOpen);
 
   return (
     <aside className="flex flex-col w-[240px] min-h-screen bg-sidebar border-r border-sidebar-border">
@@ -52,7 +54,10 @@ export function AppSidebar() {
 
       {/* Quick Actions */}
       <div className="px-3 pb-3 space-y-1">
-        <button className="flex items-center gap-2.5 w-full px-3 py-1.5 rounded-md text-sm text-primary hover:bg-sidebar-accent transition-colors">
+        <button 
+          onClick={() => setCreateAgentOpen(true)}
+          className="flex items-center gap-2.5 w-full px-3 py-1.5 rounded-md text-sm text-primary hover:bg-sidebar-accent transition-colors"
+        >
           <Plus className="w-4 h-4" />
           <span>{t("sidebar.new_agent")}</span>
         </button>

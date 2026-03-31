@@ -13,15 +13,21 @@ export interface Execution {
 
 interface ExecutionStore {
   executions: Execution[];
+  addExecution: (exec: Omit<Execution, 'id'>) => number;
+  updateExecution: (id: number, updates: Partial<Execution>) => void;
 }
 
-export const useExecutionStore = create<ExecutionStore>(() => ({
-  executions: [
-    { id: 1, agent: "SDR Agent", command: "claude /analyze leads.csv", status: "success", time: "2m ago", duration: "12s" },
-    { id: 2, agent: "DevOps Bot", command: "claude /deploy staging", status: "running", time: "5m ago", duration: "..." },
-    { id: 3, agent: "Traffic Agent", command: "claude /fix campaign-errors", status: "error", time: "12m ago", duration: "45s" },
-    { id: 4, agent: "Code Review", command: "claude /analyze src/api/", status: "success", time: "18m ago", duration: "1m 23s" },
-    { id: 5, agent: "SDR Agent", command: "claude /run outreach-sequence", status: "success", time: "25m ago", duration: "34s" },
-    { id: 6, agent: "Content Writer", command: "claude /generate blog-post", status: "pending", time: "30m ago", duration: "—" },
-  ]
+export const useExecutionStore = create<ExecutionStore>((set) => ({
+  executions: [],
+  addExecution: (exec) => {
+    let nextId = 1;
+    set((state) => {
+      nextId = state.executions.length > 0 ? Math.max(...state.executions.map(e => e.id)) + 1 : 1;
+      return { executions: [{ ...exec, id: nextId }, ...state.executions] };
+    });
+    return nextId;
+  },
+  updateExecution: (id, updates) => set((state) => ({
+    executions: state.executions.map(e => e.id === id ? { ...e, ...updates } : e)
+  }))
 }));

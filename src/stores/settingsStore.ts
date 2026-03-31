@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 export interface ApiKey {
   id: string;
@@ -55,15 +56,14 @@ interface SettingsStore {
   toggleNotification: (id: string, channel: "email" | "push" | "slack") => void;
 }
 
-export const useSettingsStore = create<SettingsStore>((set) => ({
-  apiKeys: [
-    { id: "1", name: "Claude API", service: "anthropic", key: "sk-ant-***...7f2a", createdAt: "2024-01-15", lastUsed: "2m ago" },
-    { id: "2", name: "OpenAI", service: "openai", key: "sk-proj-***...9b1c", createdAt: "2024-02-01", lastUsed: "1h ago" },
-  ],
-  addApiKey: (key) =>
-    set((s) => ({
-      apiKeys: [...s.apiKeys, { ...key, id: crypto.randomUUID(), createdAt: new Date().toISOString().split("T")[0], lastUsed: null }],
-    })),
+export const useSettingsStore = create<SettingsStore>()(
+  persist(
+    (set) => ({
+      apiKeys: [],
+      addApiKey: (key) =>
+        set((s) => ({
+          apiKeys: [...s.apiKeys, { ...key, id: crypto.randomUUID(), createdAt: new Date().toISOString().split("T")[0], lastUsed: null }],
+        })),
   removeApiKey: (id) => set((s) => ({ apiKeys: s.apiKeys.filter((k) => k.id !== id) })),
 
   integrations: [
@@ -103,8 +103,13 @@ export const useSettingsStore = create<SettingsStore>((set) => ({
     { id: "4", label: "Workflow Triggered", description: "When a workflow starts automatically", email: false, push: true, slack: false },
     { id: "5", label: "Security Alert", description: "Unusual login or access attempts", email: true, push: true, slack: true },
   ],
-  toggleNotification: (id, channel) =>
-    set((s) => ({
-      notifications: s.notifications.map((n) => (n.id === id ? { ...n, [channel]: !n[channel] } : n)),
-    })),
-}));
+    toggleNotification: (id, channel) =>
+      set((s) => ({
+        notifications: s.notifications.map((n) => (n.id === id ? { ...n, [channel]: !n[channel] } : n)),
+      })),
+    }),
+    {
+      name: "settings-storage",
+    }
+  )
+);

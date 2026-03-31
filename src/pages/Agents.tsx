@@ -3,6 +3,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useAgentStore } from "@/stores/agentStore";
+import { useUiStore } from "@/stores/uiStore";
 
 const container = {
   hidden: {},
@@ -17,6 +18,7 @@ const item = {
 export default function Agents() {
   const { t } = useTranslation();
   const agents = useAgentStore((state) => state.agents);
+  const setCreateAgentOpen = useUiStore((state) => state.setCreateAgentOpen);
 
   return (
     <div className="flex-1 p-6 overflow-auto">
@@ -27,7 +29,10 @@ export default function Agents() {
             <h1 className="text-xl font-semibold text-foreground">{t("agents.title")}</h1>
             <p className="text-sm text-muted-foreground mt-0.5">{t("agents.subtitle")}</p>
           </div>
-          <button className="flex items-center gap-2 px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:opacity-90 transition-opacity">
+          <button 
+            onClick={() => setCreateAgentOpen(true)}
+            className="flex items-center gap-2 px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:opacity-90 transition-opacity"
+          >
             <Plus className="w-4 h-4" />
             {t("agents.new_agent")}
           </button>

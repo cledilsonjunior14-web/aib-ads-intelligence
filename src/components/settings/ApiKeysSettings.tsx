@@ -17,8 +17,7 @@ export default function ApiKeysSettings() {
       toast.error("Preencha todos os campos");
       return;
     }
-    const masked = key.slice(0, 6) + "***..." + key.slice(-4);
-    addApiKey({ name, service, key: masked });
+    addApiKey({ name, service, key });
     setName("");
     setService("anthropic");
     setKey("");
@@ -114,7 +113,7 @@ export default function ApiKeysSettings() {
               <p className="text-xs text-muted-foreground">{apiKey.service}</p>
             </div>
             <code className="text-xs text-muted-foreground font-mono bg-muted px-2 py-1 rounded">
-              {visibleKeys.has(apiKey.id) ? apiKey.key : "••••••••••••"}
+              {visibleKeys.has(apiKey.id) ? apiKey.key : `sk-••••••••••••${apiKey.key.length > 4 ? apiKey.key.slice(-4) : ''}`}
             </code>
             <span className="text-xs text-muted-foreground">
               {apiKey.lastUsed ? `Usado ${apiKey.lastUsed}` : "Nunca usado"}
