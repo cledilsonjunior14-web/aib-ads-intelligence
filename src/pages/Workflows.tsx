@@ -2,49 +2,7 @@ import { GitBranch, Plus, Play, Pause, MoreHorizontal, Webhook, Clock, Zap } fro
 import { StatusBadge } from "@/components/StatusBadge";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-
-const workflows = [
-  {
-    id: 1,
-    name: "Lead Qualification Pipeline",
-    description: "Webhook → SDR Agent → Analyze → Notify Slack",
-    trigger: "Webhook",
-    status: "running" as const,
-    runs: 1234,
-    lastRun: "1m ago",
-    steps: 4,
-  },
-  {
-    id: 2,
-    name: "Auto Deploy on Push",
-    description: "GitHub Push → Code Review → Deploy Staging → Notify",
-    trigger: "Event",
-    status: "success" as const,
-    runs: 89,
-    lastRun: "2h ago",
-    steps: 3,
-  },
-  {
-    id: 3,
-    name: "Daily Campaign Report",
-    description: "Cron 8am → Traffic Agent → Generate Report → Email",
-    trigger: "Cron",
-    status: "idle" as const,
-    runs: 45,
-    lastRun: "8h ago",
-    steps: 4,
-  },
-  {
-    id: 4,
-    name: "Error Alert & Fix",
-    description: "Error Log → DevOps Bot → Analyze → Auto Fix → Notify",
-    trigger: "Event",
-    status: "success" as const,
-    runs: 567,
-    lastRun: "30m ago",
-    steps: 5,
-  },
-];
+import { useWorkflowStore } from "@/stores/workflowStore";
 
 const triggerIcons: Record<string, React.ElementType> = {
   Webhook: Webhook,
@@ -64,6 +22,8 @@ const item = {
 
 export default function Workflows() {
   const { t } = useTranslation();
+  const workflows = useWorkflowStore((state) => state.workflows);
+
   return (
     <div className="flex-1 p-6 overflow-auto">
       <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">

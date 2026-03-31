@@ -2,15 +2,7 @@ import { Bot, Plus, MoreHorizontal, Play, Settings } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-
-const agents = [
-  { id: 1, name: "SDR Agent", role: "Sales Development", status: "running" as const, executions: 234, lastRun: "2m ago", prompt: "You are an SDR specialist..." },
-  { id: 2, name: "DevOps Bot", role: "Infrastructure & Deploy", status: "running" as const, executions: 1203, lastRun: "5m ago", prompt: "You are a DevOps engineer..." },
-  { id: 3, name: "Traffic Agent", role: "Paid Media & Analytics", status: "error" as const, executions: 89, lastRun: "12m ago", prompt: "You are a traffic expert..." },
-  { id: 4, name: "Code Review", role: "Code Analysis", status: "idle" as const, executions: 567, lastRun: "1h ago", prompt: "You are a senior code reviewer..." },
-  { id: 5, name: "Content Writer", role: "Content Generation", status: "idle" as const, executions: 45, lastRun: "3h ago", prompt: "You are a content writer..." },
-  { id: 6, name: "Support Bot", role: "Customer Support", status: "success" as const, executions: 2341, lastRun: "30m ago", prompt: "You are a support agent..." },
-];
+import { useAgentStore } from "@/stores/agentStore";
 
 const container = {
   hidden: {},
@@ -24,6 +16,8 @@ const item = {
 
 export default function Agents() {
   const { t } = useTranslation();
+  const agents = useAgentStore((state) => state.agents);
+
   return (
     <div className="flex-1 p-6 overflow-auto">
       <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">

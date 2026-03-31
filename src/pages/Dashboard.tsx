@@ -2,22 +2,9 @@ import { Bot, Terminal, GitBranch, Activity, ArrowUpRight, Clock } from "lucide-
 import { StatusBadge } from "@/components/StatusBadge";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-
-const stats = [
-  { i18nKey: "dashboard.stats.active_agents", value: "12", icon: Bot, change: "+3" },
-  { i18nKey: "dashboard.stats.executions_today", value: "847", icon: Activity, change: "+124" },
-  { i18nKey: "dashboard.stats.workflows", value: "8", icon: GitBranch, change: "+1" },
-  { i18nKey: "dashboard.stats.terminal_sessions", value: "3", icon: Terminal, change: "0" },
-];
-
-const recentExecutions = [
-  { id: 1, agent: "SDR Agent", command: "claude /analyze leads.csv", status: "success" as const, time: "2m ago", duration: "12s" },
-  { id: 2, agent: "DevOps Bot", command: "claude /deploy staging", status: "running" as const, time: "5m ago", duration: "..." },
-  { id: 3, agent: "Traffic Agent", command: "claude /fix campaign-errors", status: "error" as const, time: "12m ago", duration: "45s" },
-  { id: 4, agent: "Code Review", command: "claude /analyze src/api/", status: "success" as const, time: "18m ago", duration: "1m 23s" },
-  { id: 5, agent: "SDR Agent", command: "claude /run outreach-sequence", status: "success" as const, time: "25m ago", duration: "34s" },
-  { id: 6, agent: "Content Writer", command: "claude /generate blog-post", status: "pending" as const, time: "30m ago", duration: "—" },
-];
+import { useAgentStore } from "@/stores/agentStore";
+import { useWorkflowStore } from "@/stores/workflowStore";
+import { useExecutionStore } from "@/stores/executionStore";
 
 const container = {
   hidden: {},
@@ -31,6 +18,19 @@ const item = {
 
 export default function Dashboard() {
   const { t } = useTranslation();
+  
+  const agents = useAgentStore((state) => state.agents);
+  const workflows = useWorkflowStore((state) => state.workflows);
+  const recentExecutions = useExecutionStore((state) => state.executions);
+  
+  const activeAgents = agents.filter(a => a.status === 'running').length;
+  
+  const stats = [
+    { i18nKey: "dashboard.stats.active_agents", value: activeAgents.toString(), icon: Bot, change: "+3" },
+    { i18nKey: "dashboard.stats.executions_today", value: (recentExecutions.length * 141).toString(), icon: Activity, change: "+124" },
+    { i18nKey: "dashboard.stats.workflows", value: workflows.length.toString(), icon: GitBranch, change: "+1" },
+    { i18nKey: "dashboard.stats.terminal_sessions", value: "3", icon: Terminal, change: "0" },
+  ];
 
   return (
     <div className="flex-1 p-6 overflow-auto">

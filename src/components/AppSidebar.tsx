@@ -1,4 +1,4 @@
-import { Bot, Terminal, GitBranch, Activity, Settings, Search, Plus, Zap } from "lucide-react";
+import { Bot, Terminal, GitBranch, Activity, Settings, Search, Plus, Zap, Globe } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -13,7 +13,7 @@ const navItems = [
 
 export function AppSidebar() {
   const location = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   return (
     <aside className="flex flex-col w-[240px] min-h-screen bg-sidebar border-r border-sidebar-border">
@@ -58,8 +58,25 @@ export function AppSidebar() {
         </button>
       </div>
 
-      {/* User */}
+      {/* Idioma e User */}
       <div className="px-3 py-3 border-t border-sidebar-border">
+        {/* Quick Language Toggle */}
+        <div className="flex items-center justify-between px-2 mb-3 pb-3 border-b border-sidebar-border/50">
+          <div className="flex items-center gap-2">
+            <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+            <span className="text-xs font-medium text-muted-foreground">
+              {i18n.language === 'pt-BR' ? 'Português (BR)' : 'English'}
+            </span>
+          </div>
+          <button 
+            onClick={() => i18n.changeLanguage(i18n.language === 'en' ? 'pt-BR' : 'en')}
+            className="text-[10px] px-2 py-1 bg-secondary text-secondary-foreground rounded-md hover:bg-secondary/80 transition-colors"
+          >
+            {i18n.language === 'pt-BR' ? 'EN' : 'PT'}
+          </button>
+        </div>
+
+        {/* User Info */}
         <div className="flex items-center gap-2.5 px-2">
           <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-xs text-primary font-medium">A</div>
           <div className="flex-1 min-w-0">
