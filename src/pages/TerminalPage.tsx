@@ -3,9 +3,11 @@ import { motion } from "framer-motion";
 import { Send, Bot, User, Check, CheckCheck, MessageSquareOff, Settings2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { useAgentStore } from "@/stores/agentStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useExecutionStore } from "@/stores/executionStore";
+import { useUiStore } from "@/stores/uiStore";
 
 interface ChatMessage {
   id: string;
@@ -19,7 +21,7 @@ export default function TerminalPage() {
   const { t } = useTranslation();
   const [input, setInput] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
-  const [activeAgentId, setActiveAgentId] = useState<number | null>(null);
+  const { activeChatAgentId: activeAgentId, setActiveChatAgentId: setActiveAgentId } = useUiStore();
   const [conversations, setConversations] = useState<Record<number, ChatMessage[]>>({});
   
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -63,11 +65,13 @@ export default function TerminalPage() {
     addMessage(activeAgentId, { role: "user", content: userMessage });
     setIsProcessing(true);
 
+    const openrouterKey = apiKeys.find((k) => k.service === "openrouter")?.key;
     const claudeKey = apiKeys.find((k) => k.service === "anthropic")?.key;
-    if (!claudeKey) {
+
+    if (!openrouterKey && !claudeKey) {
       addMessage(activeAgentId, { 
         role: "system", 
-        content: "API Key da Anthropic não encontrada. Por favor, adicione-a no menu Settings." 
+        content: "API Key não encontrada (OpenRouter ou Anthropic). Por favor, adicione-a no menu Settings." 
       });
       setIsProcessing(false);
       return;
@@ -76,11 +80,6 @@ export default function TerminalPage() {
     const startTime = Date.now();
 
     try {
-      const anthropic = new Anthropic({
-        apiKey: claudeKey,
-        dangerouslyAllowBrowser: true,
-      });
-
       // Show processing bubble
       const processingId = crypto.randomUUID();
       const now = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
@@ -92,15 +91,41 @@ export default function TerminalPage() {
         ],
       }));
 
-      const response = await anthropic.messages.create({
-        model: "claude-3-haiku-20240307",
-        max_tokens: 1024,
-        temperature: 0.2,
-        system: activeAgent.prompt,
-        messages: [{ role: "user", content: userMessage }],
-      });
+      let text = "No response.";
 
-      const text = response.content[0].type === "text" ? response.content[0].text : "No response.";
+      if (openrouterKey) {
+        const openai = new OpenAI({
+          baseURL: "https://openrouter.ai/api/v1",
+          apiKey: openrouterKey,
+          dangerouslyAllowBrowser: true,
+        });
+
+        const completion = await openai.chat.completions.create({
+          model: "openrouter/free",
+          temperature: 0.5,
+          messages: [
+            { role: "system", content: activeAgent.prompt },
+            { role: "user", content: userMessage }
+          ],
+        });
+        
+        text = completion.choices[0]?.message?.content || "No text output.";
+      } else if (claudeKey) {
+        const anthropic = new Anthropic({
+          apiKey: claudeKey,
+          dangerouslyAllowBrowser: true,
+        });
+
+        const response = await anthropic.messages.create({
+          model: "claude-3-haiku-20240307",
+          max_tokens: 1024,
+          temperature: 0.2,
+          system: activeAgent.prompt,
+          messages: [{ role: "user", content: userMessage }],
+        });
+
+        text = response.content[0].type === "text" ? response.content[0].text : "No response.";
+      }
       
       // Replace processing bubble with actual response
       setConversations((prev) => ({

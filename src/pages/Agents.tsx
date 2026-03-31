@@ -1,9 +1,10 @@
-import { Bot, Plus, MoreHorizontal, Play, Settings } from "lucide-react";
+import { Bot, Plus, MoreHorizontal, Play, Settings, Trash2 } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
+import { useNavigate } from "react-router-dom";
 
 const container = {
   hidden: {},
@@ -17,8 +18,21 @@ const item = {
 
 export default function Agents() {
   const { t } = useTranslation();
-  const agents = useAgentStore((state) => state.agents);
-  const setCreateAgentOpen = useUiStore((state) => state.setCreateAgentOpen);
+  const { agents, deleteAgent } = useAgentStore();
+  const { setCreateAgentOpen, setActiveChatAgentId, setEditingAgentId } = useUiStore();
+  const navigate = useNavigate();
+
+  const handleRun = (agentId: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setActiveChatAgentId(agentId);
+    navigate("/terminal");
+  };
+
+  const handleConfigure = (agentId: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingAgentId(agentId);
+    setCreateAgentOpen(true);
+  };
 
   return (
     <div className="flex-1 p-6 overflow-auto">
@@ -30,7 +44,10 @@ export default function Agents() {
             <p className="text-sm text-muted-foreground mt-0.5">{t("agents.subtitle")}</p>
           </div>
           <button 
-            onClick={() => setCreateAgentOpen(true)}
+            onClick={() => {
+              setEditingAgentId(null);
+              setCreateAgentOpen(true);
+            }}
             className="flex items-center gap-2 px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:opacity-90 transition-opacity"
           >
             <Plus className="w-4 h-4" />
@@ -55,8 +72,11 @@ export default function Agents() {
                     <p className="text-xs text-muted-foreground">{agent.role}</p>
                   </div>
                 </div>
-                <button className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground">
-                  <MoreHorizontal className="w-4 h-4" />
+                <button 
+                  onClick={(e) => { e.stopPropagation(); deleteAgent(agent.id); }}
+                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md"
+                >
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
 
@@ -70,10 +90,16 @@ export default function Agents() {
 
               {/* Hover Actions */}
               <div className="flex items-center gap-2 mt-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1 rounded bg-primary/10 text-primary text-xs hover:bg-primary/20 transition-colors">
+                <button 
+                  onClick={(e) => handleRun(agent.id, e)}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1 rounded bg-primary/10 text-primary text-xs hover:bg-primary/20 transition-colors"
+                >
                   <Play className="w-3 h-3" /> {t("agents.run")}
                 </button>
-                <button className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1 rounded bg-muted text-muted-foreground text-xs hover:text-foreground transition-colors">
+                <button 
+                  onClick={(e) => handleConfigure(agent.id, e)}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1 rounded bg-muted text-muted-foreground text-xs hover:text-foreground transition-colors"
+                >
                   <Settings className="w-3 h-3" /> {t("agents.configure")}
                 </button>
               </div>

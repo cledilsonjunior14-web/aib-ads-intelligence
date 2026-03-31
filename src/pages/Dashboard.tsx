@@ -26,10 +26,10 @@ export default function Dashboard() {
   const activeAgents = agents.filter(a => a.status === 'running').length;
   
   const stats = [
-    { i18nKey: "dashboard.stats.active_agents", value: activeAgents.toString(), icon: Bot, change: "+3" },
-    { i18nKey: "dashboard.stats.executions_today", value: (recentExecutions.length * 141).toString(), icon: Activity, change: "+124" },
-    { i18nKey: "dashboard.stats.workflows", value: workflows.length.toString(), icon: GitBranch, change: "+1" },
-    { i18nKey: "dashboard.stats.terminal_sessions", value: "3", icon: Terminal, change: "0" },
+    { i18nKey: "dashboard.stats.active_agents", value: agents.length.toString(), icon: Bot, change: "0" },
+    { i18nKey: "dashboard.stats.executions_today", value: recentExecutions.length.toString(), icon: Activity, change: "0" },
+    { i18nKey: "dashboard.stats.workflows", value: workflows.length.toString(), icon: GitBranch, change: "0" },
+    { i18nKey: "dashboard.stats.terminal_sessions", value: "Chat", icon: Terminal, change: "" },
   ];
 
   return (

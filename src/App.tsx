@@ -3,37 +3,61 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+
+import { AuthProvider } from "@/contexts/AuthContext";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
-import Dashboard from "@/pages/Dashboard";
-import Agents from "@/pages/Agents";
-import Workflows from "@/pages/Workflows";
-import TerminalPage from "@/pages/TerminalPage";
-import SettingsPage from "@/pages/SettingsPage";
+
+import Login from "@/pages/auth/Login";
+import DashboardGeral from "@/pages/dashboard/DashboardGeral";
+import Campanhas from "@/pages/dashboard/Campanhas";
+import Conjuntos from "@/pages/dashboard/Conjuntos";
+import Anuncios from "@/pages/dashboard/Anuncios";
+import Criativos from "@/pages/dashboard/Criativos";
+import InsightsIA from "@/pages/dashboard/InsightsIA";
+import Configuracoes from "@/pages/dashboard/Configuracoes";
 import NotFound from "@/pages/NotFound";
-import { CreateAgentSheet } from "@/components/agents/CreateAgentSheet";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AppLayout>
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/agents" element={<Agents />} />
-            <Route path="/workflows" element={<Workflows />} />
-            <Route path="/terminal" element={<TerminalPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-          <CreateAgentSheet />
-        </AppLayout>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+const App = () => {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              {/* Public Routes */}
+              <Route path="/login" element={<Login />} />
+
+              {/* Protected Routes Wrapper */}
+              <Route element={<ProtectedRoute />}>
+                <Route element={<AppLayout />}>
+                  <Route path="/" element={<DashboardGeral />} />
+                  <Route path="/campanhas" element={<Campanhas />} />
+                  <Route path="/conjuntos" element={<Conjuntos />} />
+                  <Route path="/anuncios" element={<Anuncios />} />
+                  <Route path="/criativos" element={<Criativos />} />
+                  <Route path="/insights" element={<InsightsIA />} />
+                </Route>
+              </Route>
+
+              {/* Admin Only Routes Wrapper */}
+              <Route element={<ProtectedRoute requireAdmin />}>
+                <Route element={<AppLayout />}>
+                  <Route path="/configuracoes" element={<Configuracoes />} />
+                </Route>
+              </Route>
+
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+};
 
 export default App;

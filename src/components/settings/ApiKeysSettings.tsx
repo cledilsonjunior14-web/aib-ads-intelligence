@@ -8,7 +8,7 @@ export default function ApiKeysSettings() {
   const { apiKeys, addApiKey, removeApiKey } = useSettingsStore();
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
-  const [service, setService] = useState("anthropic");
+  const [service, setService] = useState("openrouter");
   const [key, setKey] = useState("");
   const [visibleKeys, setVisibleKeys] = useState<Set<string>>(new Set());
 
@@ -19,7 +19,7 @@ export default function ApiKeysSettings() {
     }
     addApiKey({ name, service, key });
     setName("");
-    setService("anthropic");
+    setService("openrouter");
     setKey("");
     setShowForm(false);
     toast.success("API Key adicionada com sucesso");
@@ -74,6 +74,7 @@ export default function ApiKeysSettings() {
                 onChange={(e) => setService(e.target.value)}
                 className="w-full px-3 py-2 bg-input border border-border rounded-md text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
               >
+                <option value="openrouter">OpenRouter (Free LLMs)</option>
                 <option value="anthropic">Anthropic (Claude)</option>
                 <option value="openai">OpenAI</option>
                 <option value="custom">Custom</option>

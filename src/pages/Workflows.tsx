@@ -1,8 +1,9 @@
-import { GitBranch, Plus, Play, Pause, MoreHorizontal, Webhook, Clock, Zap } from "lucide-react";
+import { GitBranch, Plus, Play, Pause, MoreHorizontal, Webhook, Clock, Zap, Trash2, StopCircle } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useWorkflowStore } from "@/stores/workflowStore";
+import { useUiStore } from "@/stores/uiStore";
 
 const triggerIcons: Record<string, React.ElementType> = {
   Webhook: Webhook,
@@ -22,7 +23,8 @@ const item = {
 
 export default function Workflows() {
   const { t } = useTranslation();
-  const workflows = useWorkflowStore((state) => state.workflows);
+  const { workflows, toggleStatus, deleteWorkflow } = useWorkflowStore();
+  const setCreateWorkflowOpen = useUiStore((state) => state.setCreateWorkflowOpen);
 
   return (
     <div className="flex-1 p-6 overflow-auto">
@@ -32,7 +34,10 @@ export default function Workflows() {
             <h1 className="text-xl font-semibold text-foreground">{t("workflows.title")}</h1>
             <p className="text-sm text-muted-foreground mt-0.5">{t("workflows.subtitle")}</p>
           </div>
-          <button className="flex items-center gap-2 px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:opacity-90 transition-opacity">
+          <button 
+            onClick={() => setCreateWorkflowOpen(true)}
+            className="flex items-center gap-2 px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:opacity-90 transition-opacity"
+          >
             <Plus className="w-4 h-4" />
             {t("workflows.new_workflow")}
           </button>
@@ -66,11 +71,19 @@ export default function Workflows() {
                     <span className="text-xs text-muted-foreground font-mono">{t("workflows.runs", { count: wf.runs })}</span>
                     <StatusBadge status={wf.status} />
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button className="p-1 text-muted-foreground hover:text-primary transition-colors">
-                        <Play className="w-3.5 h-3.5" />
+                      <button 
+                        title="Executar / Parar"
+                        onClick={(e) => { e.stopPropagation(); toggleStatus(wf.id); }}
+                        className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md transition-colors"
+                      >
+                        {wf.status === 'running' ? <StopCircle className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                       </button>
-                      <button className="p-1 text-muted-foreground hover:text-foreground transition-colors">
-                        <MoreHorizontal className="w-3.5 h-3.5" />
+                      <button 
+                        title="Deletar"
+                        onClick={(e) => { e.stopPropagation(); deleteWorkflow(wf.id); }}
+                        className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>

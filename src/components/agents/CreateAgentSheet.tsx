@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -24,8 +25,10 @@ type FormValues = z.infer<typeof formSchema>;
 
 export function CreateAgentSheet() {
   const { t } = useTranslation();
-  const { isCreateAgentOpen, setCreateAgentOpen } = useUiStore();
-  const addAgent = useAgentStore((state) => state.addAgent);
+  const { isCreateAgentOpen, setCreateAgentOpen, editingAgentId, setEditingAgentId } = useUiStore();
+  const { agents, addAgent, updateAgent } = useAgentStore();
+  
+  const editingAgent = agents.find((a) => a.id === editingAgentId);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -36,19 +39,41 @@ export function CreateAgentSheet() {
     },
   });
 
+  useEffect(() => {
+    if (editingAgent && isCreateAgentOpen) {
+      form.reset({
+        name: editingAgent.name,
+        role: editingAgent.role,
+        prompt: editingAgent.prompt,
+      });
+    } else if (!isCreateAgentOpen) {
+      setTimeout(() => form.reset(), 200);
+    }
+  }, [editingAgent, isCreateAgentOpen, form]);
+
   const onSubmit = (values: FormValues) => {
-    addAgent({
-      name: values.name,
-      role: values.role,
-      prompt: values.prompt,
-    });
+    if (editingAgent) {
+      updateAgent(editingAgent.id, {
+        name: values.name,
+        role: values.role,
+        prompt: values.prompt,
+      });
+      toast.success("Agent Atualizado", {
+        description: `As diretrizes de [${values.name}] foram reconfiguradas com sucesso.`
+      });
+    } else {
+      addAgent({
+        name: values.name,
+        role: values.role,
+        prompt: values.prompt,
+      });
+      toast.success("Agent Initialized", {
+        description: `O agente [${values.name}] foi imerso no ecossistema com sucesso.`
+      });
+    }
     
-    toast.success("Agent Initialized", {
-      description: `O agente [${values.name}] foi imerso no ecossistema com sucesso.`
-    });
-    
+    setEditingAgentId(null);
     setCreateAgentOpen(false);
-    form.reset();
   };
 
   return (
@@ -57,7 +82,7 @@ export function CreateAgentSheet() {
         <SheetHeader className="mb-6">
           <SheetTitle className="flex items-center gap-2 font-mono">
             <Terminal className="w-5 h-5 text-primary" />
-            {"[ New_Workspace_Agent ]"}
+            {editingAgent ? "[ Edit_Agent_Config ]" : "[ New_Workspace_Agent ]"}
           </SheetTitle>
           <SheetDescription>
             Configure a infraestrutura de um novo Agente autônomo.
@@ -117,12 +142,12 @@ export function CreateAgentSheet() {
             />
 
             <SheetFooter className="pt-6 border-t border-sidebar-border mt-auto">
-              <Button type="button" variant="outline" onClick={() => setCreateAgentOpen(false)} className="font-mono text-xs">
+              <Button type="button" variant="outline" onClick={() => { setCreateAgentOpen(false); setEditingAgentId(null); }} className="font-mono text-xs">
                 Cancel()
               </Button>
               <Button type="submit" className="gap-2 font-mono text-xs bg-primary text-primary-foreground hover:opacity-90 transition-opacity">
                 <Save className="w-4 h-4" />
-                Build_Agent()
+                {editingAgent ? "Update_Agent()" : "Build_Agent()"}
               </Button>
             </SheetFooter>
           </form>
