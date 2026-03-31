@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Circle, ChevronRight, Copy, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface TerminalLine {
   id: number;
@@ -32,6 +33,7 @@ const colorMap: Record<TerminalLine["type"], string> = {
 };
 
 export default function TerminalPage() {
+  const { t } = useTranslation();
   const [lines, setLines] = useState<TerminalLine[]>(initialLines);
   const [input, setInput] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -131,7 +133,7 @@ export default function TerminalPage() {
           ref={inputRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Type a command... (e.g. claude /analyze src/)"
+          placeholder={t("terminal.placeholder")}
           className="flex-1 bg-transparent text-foreground text-sm font-mono outline-none placeholder:text-muted-foreground"
           autoFocus
         />

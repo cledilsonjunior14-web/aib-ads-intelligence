@@ -1,12 +1,13 @@
 import { Bot, Terminal, GitBranch, Activity, ArrowUpRight, Clock } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
 const stats = [
-  { label: "Active Agents", value: "12", icon: Bot, change: "+3" },
-  { label: "Executions Today", value: "847", icon: Activity, change: "+124" },
-  { label: "Workflows", value: "8", icon: GitBranch, change: "+1" },
-  { label: "Terminal Sessions", value: "3", icon: Terminal, change: "0" },
+  { i18nKey: "dashboard.stats.active_agents", value: "12", icon: Bot, change: "+3" },
+  { i18nKey: "dashboard.stats.executions_today", value: "847", icon: Activity, change: "+124" },
+  { i18nKey: "dashboard.stats.workflows", value: "8", icon: GitBranch, change: "+1" },
+  { i18nKey: "dashboard.stats.terminal_sessions", value: "3", icon: Terminal, change: "0" },
 ];
 
 const recentExecutions = [
@@ -29,19 +30,21 @@ const item = {
 };
 
 export default function Dashboard() {
+  const { t } = useTranslation();
+
   return (
     <div className="flex-1 p-6 overflow-auto">
       <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
         {/* Header */}
         <motion.div variants={item}>
-          <h1 className="text-xl font-semibold text-foreground">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Monitor your agents and executions</p>
+          <h1 className="text-xl font-semibold text-foreground">{t("dashboard.title")}</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{t("dashboard.subtitle")}</p>
         </motion.div>
 
         {/* Stats */}
         <motion.div variants={item} className="grid grid-cols-4 gap-4">
           {stats.map((stat) => (
-            <div key={stat.label} className="bg-card border border-border rounded-lg p-4 hover:border-primary/30 transition-colors group">
+            <div key={stat.i18nKey} className="bg-card border border-border rounded-lg p-4 hover:border-primary/30 transition-colors group">
               <div className="flex items-center justify-between mb-3">
                 <stat.icon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                 {stat.change !== "0" && (
@@ -49,7 +52,7 @@ export default function Dashboard() {
                 )}
               </div>
               <p className="text-2xl font-semibold text-foreground font-mono">{stat.value}</p>
-              <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t(stat.i18nKey)}</p>
             </div>
           ))}
         </motion.div>
@@ -57,9 +60,9 @@ export default function Dashboard() {
         {/* Recent Executions */}
         <motion.div variants={item} className="bg-card border border-border rounded-lg">
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <h2 className="text-sm font-medium text-foreground">Recent Executions</h2>
+            <h2 className="text-sm font-medium text-foreground">{t("dashboard.recent_executions")}</h2>
             <button className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors">
-              View all <ArrowUpRight className="w-3 h-3" />
+              {t("dashboard.view_all")} <ArrowUpRight className="w-3 h-3" />
             </button>
           </div>
           <div className="divide-y divide-border">

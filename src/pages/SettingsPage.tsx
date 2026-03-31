@@ -1,18 +1,21 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Key, Globe, Bell, Users, Shield, ChevronLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import ApiKeysSettings from "@/components/settings/ApiKeysSettings";
 import IntegrationsSettings from "@/components/settings/IntegrationsSettings";
 import NotificationsSettings from "@/components/settings/NotificationsSettings";
 import TeamSettings from "@/components/settings/TeamSettings";
 import SecuritySettings from "@/components/settings/SecuritySettings";
+import LanguageSettings from "@/components/settings/LanguageSettings";
 
 const sections = [
-  { id: "api-keys", icon: Key, title: "API Keys", description: "Gerencie chaves de API" },
-  { id: "integrations", icon: Globe, title: "Integrações", description: "Conecte serviços externos" },
-  { id: "notifications", icon: Bell, title: "Notificações", description: "Configure alertas" },
-  { id: "team", icon: Users, title: "Time", description: "Membros e permissões" },
-  { id: "security", icon: Shield, title: "Segurança", description: "Auth e controle de acesso" },
+  { id: "api-keys", icon: Key, i18nKey: "settings.api_keys" },
+  { id: "integrations", icon: Globe, i18nKey: "settings.integrations" },
+  { id: "notifications", icon: Bell, i18nKey: "settings.notifications" },
+  { id: "team", icon: Users, i18nKey: "settings.team" },
+  { id: "security", icon: Shield, i18nKey: "settings.security" },
+  { id: "language", icon: Globe, i18nKey: "settings.language" },
 ];
 
 const sectionComponents: Record<string, React.ComponentType> = {
@@ -21,9 +24,11 @@ const sectionComponents: Record<string, React.ComponentType> = {
   notifications: NotificationsSettings,
   team: TeamSettings,
   security: SecuritySettings,
+  language: LanguageSettings,
 };
 
 export default function SettingsPage() {
+  const { t } = useTranslation();
   const [activeSection, setActiveSection] = useState<string | null>(null);
 
   const ActiveComponent = activeSection ? sectionComponents[activeSection] : null;
@@ -38,15 +43,15 @@ export default function SettingsPage() {
               className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
-              Voltar
+              {t("settings.back")}
             </button>
             {ActiveComponent && <ActiveComponent />}
           </motion.div>
         ) : (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
             <div>
-              <h1 className="text-xl font-semibold text-foreground">Settings</h1>
-              <p className="text-sm text-muted-foreground mt-0.5">Configure seu workspace</p>
+              <h1 className="text-xl font-semibold text-foreground">{t("settings.title")}</h1>
+              <p className="text-sm text-muted-foreground mt-0.5">{t("settings.subtitle")}</p>
             </div>
 
             <div className="space-y-2">
@@ -60,8 +65,8 @@ export default function SettingsPage() {
                     <section.icon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-medium text-foreground">{section.title}</h3>
-                    <p className="text-xs text-muted-foreground">{section.description}</p>
+                    <h3 className="text-sm font-medium text-foreground">{t(`${section.i18nKey}.title`)}</h3>
+                    <p className="text-xs text-muted-foreground">{t(`${section.i18nKey}.description`)}</p>
                   </div>
                 </button>
               ))}

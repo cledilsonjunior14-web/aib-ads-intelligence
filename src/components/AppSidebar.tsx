@@ -1,17 +1,19 @@
 import { Bot, Terminal, GitBranch, Activity, Settings, Search, Plus, Zap } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 const navItems = [
-  { title: "Dashboard", url: "/", icon: Activity },
-  { title: "Agents", url: "/agents", icon: Bot },
-  { title: "Workflows", url: "/workflows", icon: GitBranch },
-  { title: "Terminal", url: "/terminal", icon: Terminal },
-  { title: "Settings", url: "/settings", icon: Settings },
+  { i18nKey: "sidebar.dashboard", url: "/", icon: Activity },
+  { i18nKey: "sidebar.agents", url: "/agents", icon: Bot },
+  { i18nKey: "sidebar.workflows", url: "/workflows", icon: GitBranch },
+  { i18nKey: "sidebar.terminal", url: "/terminal", icon: Terminal },
+  { i18nKey: "sidebar.settings", url: "/settings", icon: Settings },
 ];
 
 export function AppSidebar() {
   const location = useLocation();
+  const { t } = useTranslation();
 
   return (
     <aside className="flex flex-col w-[240px] min-h-screen bg-sidebar border-r border-sidebar-border">
@@ -27,7 +29,7 @@ export function AppSidebar() {
       <div className="px-3 py-3">
         <button className="flex items-center gap-2 w-full px-3 py-1.5 rounded-md bg-secondary text-muted-foreground text-xs hover:bg-muted transition-colors">
           <Search className="w-3.5 h-3.5" />
-          <span>Search...</span>
+          <span>{t("sidebar.search")}</span>
           <kbd className="ml-auto text-[10px] bg-background px-1.5 py-0.5 rounded">⌘K</kbd>
         </button>
       </div>
@@ -43,7 +45,7 @@ export function AppSidebar() {
             activeClassName="bg-sidebar-accent text-sidebar-accent-foreground font-medium"
           >
             <item.icon className="w-4 h-4" />
-            <span>{item.title}</span>
+            <span>{t(item.i18nKey)}</span>
           </NavLink>
         ))}
       </nav>
@@ -52,7 +54,7 @@ export function AppSidebar() {
       <div className="px-3 pb-3 space-y-1">
         <button className="flex items-center gap-2.5 w-full px-3 py-1.5 rounded-md text-sm text-primary hover:bg-sidebar-accent transition-colors">
           <Plus className="w-4 h-4" />
-          <span>New Agent</span>
+          <span>{t("sidebar.new_agent")}</span>
         </button>
       </div>
 

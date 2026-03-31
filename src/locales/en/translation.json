@@ -1,0 +1,73 @@
+{
+  "sidebar": {
+    "dashboard": "Dashboard",
+    "agents": "Agents",
+    "workflows": "Workflows",
+    "terminal": "Terminal",
+    "settings": "Settings",
+    "search": "Search...",
+    "new_agent": "New Agent"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Monitor your agents and executions",
+    "stats": {
+      "active_agents": "Active Agents",
+      "executions_today": "Executions Today",
+      "workflows": "Workflows",
+      "terminal_sessions": "Terminal Sessions"
+    },
+    "recent_executions": "Recent Executions",
+    "view_all": "View all",
+    "time_ago": "{{time}} ago"
+  },
+  "agents": {
+    "title": "Agents",
+    "subtitle": "Manage your AI agents",
+    "new_agent": "New Agent",
+    "runs": "{{count}} runs",
+    "run": "Run",
+    "configure": "Configure"
+  },
+  "workflows": {
+    "title": "Workflows",
+    "subtitle": "Automate agent pipelines",
+    "new_workflow": "New Workflow",
+    "steps": "{{count}} steps",
+    "runs": "{{count}} runs"
+  },
+  "terminal": {
+    "placeholder": "Type a command... (e.g. claude /analyze src/)"
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Configure your workspace",
+    "back": "Back",
+    "api_keys": {
+      "title": "API Keys",
+      "description": "Manage API keys"
+    },
+    "integrations": {
+      "title": "Integrations",
+      "description": "Connect external services"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Configure alerts"
+    },
+    "team": {
+      "title": "Team",
+      "description": "Members and permissions"
+    },
+    "security": {
+      "title": "Security",
+      "description": "Auth and access control"
+    },
+    "language": {
+      "title": "Language",
+      "description": "Interface language",
+      "english": "English",
+      "portuguese": "Portuguese (BR)"
+    }
+  }
+}

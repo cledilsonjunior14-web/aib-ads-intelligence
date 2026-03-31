@@ -1,0 +1,73 @@
+{
+  "sidebar": {
+    "dashboard": "Painel",
+    "agents": "Agentes",
+    "workflows": "Fluxos",
+    "terminal": "Terminal",
+    "settings": "Configurações",
+    "search": "Buscar...",
+    "new_agent": "Novo Agente"
+  },
+  "dashboard": {
+    "title": "Painel",
+    "subtitle": "Monitore seus agentes e execuções",
+    "stats": {
+      "active_agents": "Agentes Ativos",
+      "executions_today": "Execuções Hoje",
+      "workflows": "Fluxos",
+      "terminal_sessions": "Sessões de Terminal"
+    },
+    "recent_executions": "Execuções Recentes",
+    "view_all": "Ver tudo",
+    "time_ago": "há {{time}}"
+  },
+  "agents": {
+    "title": "Agentes",
+    "subtitle": "Gerencie seus agentes de IA",
+    "new_agent": "Novo Agente",
+    "runs": "{{count}} execuções",
+    "run": "Executar",
+    "configure": "Configurar"
+  },
+  "workflows": {
+    "title": "Fluxos de Trabalho",
+    "subtitle": "Automatize as ações dos agentes",
+    "new_workflow": "Novo Fluxo",
+    "steps": "{{count}} etapas",
+    "runs": "{{count}} execuções"
+  },
+  "terminal": {
+    "placeholder": "Digite um comando... (ex: claude /analyze src/)"
+  },
+  "settings": {
+    "title": "Configurações",
+    "subtitle": "Configure seu espaço de trabalho",
+    "back": "Voltar",
+    "api_keys": {
+      "title": "Chaves de API",
+      "description": "Gerencie chaves de API"
+    },
+    "integrations": {
+      "title": "Integrações",
+      "description": "Conecte serviços externos"
+    },
+    "notifications": {
+      "title": "Notificações",
+      "description": "Configure alertas"
+    },
+    "team": {
+      "title": "Time",
+      "description": "Membros e permissões"
+    },
+    "security": {
+      "title": "Segurança",
+      "description": "Autenticação e controle de acesso"
+    },
+    "language": {
+      "title": "Idioma",
+      "description": "Idioma da interface",
+      "english": "Inglês",
+      "portuguese": "Português (BR)"
+    }
+  }
+}

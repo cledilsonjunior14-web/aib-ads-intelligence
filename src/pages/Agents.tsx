@@ -1,6 +1,7 @@
 import { Bot, Plus, MoreHorizontal, Play, Settings } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
 const agents = [
   { id: 1, name: "SDR Agent", role: "Sales Development", status: "running" as const, executions: 234, lastRun: "2m ago", prompt: "You are an SDR specialist..." },
@@ -22,18 +23,19 @@ const item = {
 };
 
 export default function Agents() {
+  const { t } = useTranslation();
   return (
     <div className="flex-1 p-6 overflow-auto">
       <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
         {/* Header */}
         <motion.div variants={item} className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-semibold text-foreground">Agents</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Manage your AI agents</p>
+            <h1 className="text-xl font-semibold text-foreground">{t("agents.title")}</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">{t("agents.subtitle")}</p>
           </div>
           <button className="flex items-center gap-2 px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:opacity-90 transition-opacity">
             <Plus className="w-4 h-4" />
-            New Agent
+            {t("agents.new_agent")}
           </button>
         </motion.div>
 
@@ -62,7 +64,7 @@ export default function Agents() {
               <div className="flex items-center justify-between mt-4 pt-3 border-t border-border">
                 <StatusBadge status={agent.status} />
                 <div className="flex items-center gap-3">
-                  <span className="text-[10px] text-muted-foreground font-mono">{agent.executions} runs</span>
+                  <span className="text-[10px] text-muted-foreground font-mono">{t("agents.runs", { count: agent.executions })}</span>
                   <span className="text-[10px] text-muted-foreground">{agent.lastRun}</span>
                 </div>
               </div>
@@ -70,10 +72,10 @@ export default function Agents() {
               {/* Hover Actions */}
               <div className="flex items-center gap-2 mt-3 opacity-0 group-hover:opacity-100 transition-opacity">
                 <button className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1 rounded bg-primary/10 text-primary text-xs hover:bg-primary/20 transition-colors">
-                  <Play className="w-3 h-3" /> Run
+                  <Play className="w-3 h-3" /> {t("agents.run")}
                 </button>
                 <button className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1 rounded bg-muted text-muted-foreground text-xs hover:text-foreground transition-colors">
-                  <Settings className="w-3 h-3" /> Configure
+                  <Settings className="w-3 h-3" /> {t("agents.configure")}
                 </button>
               </div>
             </div>
